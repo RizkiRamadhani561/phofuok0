@@ -3,70 +3,460 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0f172a">
-<title>Fish Tank Stocking Calculator</title>
+<meta name="theme-color" content="#071428">
+<title>AquaStock — Fish Tank Calculator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-<script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
-<style>
+<script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script><style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0f172a;--card:#1e293b;--text:#f8fafc;--muted:#94a3b8;--green:#22c55e;--yellow:#eab308;--red:#ef4444;--blue:#3b82f6;--border:#334155}
+
+/* Aquatic palette — saturated neutrals per AnthonyHobday */
+:root{
+  --deep:hsl(218,42%,8%);
+  --surface:hsl(218,38%,13%);
+  --raised:hsl(218,34%,17%);
+  --border-lo:hsl(218,30%,21%);
+  --border-hi:hsl(200,40%,30%);
+  --text:hsl(200,20%,94%);
+  --muted:hsl(210,18%,55%);
+  --teal:hsl(175,70%,44%);
+  --teal-dim:hsl(175,50%,22%);
+  --amber:hsl(38,90%,54%);
+  --red:hsl(4,80%,58%);
+  --shadow-color:218 42% 4%;
+}
 html{color-scheme:dark}
-body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5;-webkit-tap-highlight-color:transparent}
-.container{max-width:720px;margin:0 auto;padding:24px 16px}
-h1{font-size:clamp(1.5rem,4vw,2rem);font-weight:700;text-wrap:balance;margin-bottom:4px}
-.subtitle{color:var(--muted);font-size:.95rem;margin-bottom:24px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px}
-label{display:block;font-size:.875rem;font-weight:500;color:var(--muted);margin-bottom:6px}
-input{width:100%;background:#0b1220;border:1px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--text);font-size:1rem;outline:none;transition:border-color .2s,box-shadow .2s}
-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,.25)}
+
+/* Film grain overlay — pure CSS, no image */
+body::before{
+  content:"";
+  position:fixed;inset:0;z-index:9999;
+  pointer-events:none;
+  opacity:.03;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:180px 180px;
+}
+
+body{
+  font-family:"DM Sans",system-ui,sans-serif;
+  background:var(--deep);
+  color:var(--text);
+  min-height:100vh;
+  line-height:1.55;
+  -webkit-tap-highlight-color:transparent;
+  overflow-x:hidden;
+}
+
+/* Ambient bg glow — bioluminescent */
+body::after{
+  content:"";
+  position:fixed;
+  top:-20vh;left:50%;
+  transform:translateX(-50%);
+  width:80vw;height:60vh;
+  background:radial-gradient(ellipse,hsl(175 70% 20% / .18) 0%,transparent 70%);
+  pointer-events:none;z-index:0;
+}
+
+.container{max-width:680px;margin:0 auto;padding:40px 20px 60px;position:relative;z-index:1}
+
+/* Header — DM Serif for personality, letter-spacing drops at large size */
+.site-eyebrow{
+  font-size:.75rem;font-weight:600;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--teal);
+  margin-bottom:10px;
+  opacity:.9;
+}
+h1{
+  font-family:"DM Serif Display",Georgia,serif;
+  font-size:clamp(1.75rem,5vw,2.5rem);
+  font-weight:400;
+  letter-spacing:-.02em;
+  line-height:1.1;
+  text-wrap:balance;
+  margin-bottom:6px;
+  /* Subtle teal tint on heading */
+  background:linear-gradient(135deg,var(--text) 40%,hsl(175,60%,80%));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.subtitle{color:var(--muted);font-size:.95rem;margin-bottom:36px;line-height:1.6}
+
+/* Cards — layered depth, nested corner radius (outer 20px, inner = 20-8=12px on children) */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border-lo);
+  border-top:1px solid var(--border-hi);
+  border-radius:20px;
+  padding:24px;
+  margin-bottom:16px;
+  /* Color-matched shadow per JoshWComeau */
+  box-shadow:
+    0 1px 2px hsl(var(--shadow-color)/.4),
+    0 4px 12px hsl(var(--shadow-color)/.35),
+    0 0 0 .5px hsl(218 40% 6% / .6);
+  position:relative;
+  overflow:hidden;
+}
+/* Subtle inner top light streak */
+.card::before{
+  content:"";
+  position:absolute;
+  top:0;left:16px;right:16px;height:1px;
+  background:linear-gradient(90deg,transparent,hsl(200 60% 80%/.08),transparent);
+  pointer-events:none;
+}
+
+.card-title{
+  font-size:.7rem;
+  font-weight:600;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:16px;
+}
+
+label{
+  display:block;
+  font-size:.82rem;
+  font-weight:500;
+  color:var(--muted);
+  margin-bottom:6px;
+  letter-spacing:.01em;
+}
+
+input{
+  width:100%;
+  background:var(--deep);
+  border:1px solid var(--border-lo);
+  border-radius:12px;
+  padding:13px 16px;
+  color:var(--text);
+  font-size:1rem;
+  font-family:inherit;
+  outline:none;
+  transition:border-color .2s,box-shadow .2s;
+}
+input:focus{
+  border-color:var(--teal);
+  box-shadow:0 0 0 3px hsl(175 70% 44% / .18);
+}
 input[type=number]{appearance:textfield}
-input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.fish-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:10px}
-.fish-btn{background:#0b1220;border:1px solid var(--border);border-radius:12px;padding:14px 8px;text-align:center;cursor:pointer;transition:border-color .2s,transform .15s,background .2s;color:var(--text);font-size:.85rem;font-weight:500;touch-action:manipulation}
-.fish-btn:hover{border-color:var(--blue);transform:translateY(-2px)}
-.fish-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.fish-btn.active{border-color:var(--blue);background:rgba(59,130,246,.12)}
-.icon{font-size:1.5rem;display:block;margin-bottom:6px}
-.row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
-.row>div{flex:1 1 140px}
-.btn{background:var(--blue);color:#fff;border:none;border-radius:12px;padding:12px 20px;font-size:.95rem;font-weight:600;cursor:pointer;transition:filter .2s,transform .1s;touch-action:manipulation}
-.btn:hover{filter:brightness(1.1)}
-.btn:active{transform:scale(.98)}
-.btn:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
-.btn-outline:hover{background:rgba(148,163,184,.08)}
-.list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
-.list-item{display:flex;align-items:center;justify-content:space-between;background:#0b1220;border:1px solid var(--border);border-radius:12px;padding:12px 14px;min-width:0}
-.info{display:flex;align-items:center;gap:12px;min-width:0}
-.badge{background:var(--card);border:1px solid var(--border);border-radius:999px;padding:4px 12px;font-size:.8rem;font-weight:600;white-space:nowrap}
-.bar-wrap{height:28px;background:#0b1220;border:1px solid var(--border);border-radius:999px;overflow:hidden;margin-top:10px;position:relative}
-.bar-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:600;pointer-events:none}
-.summary{font-size:1rem;font-weight:600;text-align:center;margin-top:14px;padding:14px;border-radius:12px;border:1px solid var(--border)}
-.summary.safe{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.3);color:#86efac}
-.summary.warn{background:rgba(234,179,8,.08);border-color:rgba(234,179,8,.3);color:#fde047}
-.summary.over{background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.3);color:#fca5a5}
-.empty{color:var(--muted);text-align:center;padding:18px;font-size:.9rem}
-.remove-btn{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:1.1rem;padding:4px 8px;border-radius:8px;transition:color .2s,background .2s;touch-action:manipulation}
-.remove-btn:hover{color:var(--red);background:rgba(239,68,68,.1)}
-.remove-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
-.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center}
-.stat .num{font-size:1.25rem;font-weight:700}
-.stat .lbl{font-size:.75rem;color:var(--muted);margin-top:2px}
-@media(max-width:480px){.stats{grid-template-columns:1fr}.fish-grid{grid-template-columns:repeat(2,1fr)}}
-@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+</style>
+<style>
+/* Fish preset grid */
+.fish-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(100px,1fr));
+  gap:8px;
+  margin-top:12px;
+}
+.fish-btn{
+  background:var(--raised);
+  border:1px solid var(--border-lo);
+  border-radius:12px;
+  padding:14px 8px 12px;
+  text-align:center;
+  cursor:pointer;
+  color:var(--text);
+  font-family:inherit;
+  font-size:.8rem;
+  font-weight:500;
+  touch-action:manipulation;
+  /* Only animate transform+opacity — compositor friendly */
+  transition:border-color .18s,box-shadow .18s,transform .18s;
+  position:relative;
+  overflow:hidden;
+}
+.fish-btn::after{
+  content:"";
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 0%,hsl(175 70% 44%/.12) 0%,transparent 70%);
+  opacity:0;
+  transition:opacity .2s;
+}
+.fish-btn:hover{border-color:var(--border-hi);transform:translateY(-3px);box-shadow:0 6px 16px hsl(var(--shadow-color)/.5)}
+.fish-btn:hover::after{opacity:1}
+.fish-btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.fish-btn.active{
+  border-color:var(--teal);
+  background:var(--teal-dim);
+  box-shadow:0 0 0 1px var(--teal) inset,0 4px 12px hsl(175 70% 44%/.2);
+}
+.fish-btn.active::after{opacity:1}
+.fish-btn .fi{font-size:1.6rem;display:block;margin-bottom:6px;opacity:.85}
+.fish-btn.active .fi{opacity:1}
+.fish-name{display:block;line-height:1.2;margin-bottom:2px}
+.fish-gal{display:block;font-size:.7rem;color:var(--muted);opacity:.8}
+
+/* Add row */
+.add-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:16px}
+.add-row>div{flex:1 1 120px}
+
+/* Buttons */
+.btn{
+  background:var(--teal);
+  color:hsl(175 60% 8%);
+  border:none;
+  border-radius:12px;
+  padding:13px 24px;
+  font-size:.9rem;
+  font-weight:600;
+  font-family:inherit;
+  cursor:pointer;
+  letter-spacing:.01em;
+  touch-action:manipulation;
+  transition:filter .18s,transform .12s,box-shadow .18s;
+  white-space:nowrap;
+}
+.btn:hover{filter:brightness(1.08);box-shadow:0 4px 16px hsl(175 70% 44%/.35)}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:2px solid var(--teal);outline-offset:3px;box-shadow:0 0 0 4px hsl(175 70% 44%/.2)}
+.btn:disabled{opacity:.35;cursor:not-allowed;filter:none;box-shadow:none}
+
+.btn-ghost{
+  background:transparent;
+  border:1px solid var(--border-lo);
+  color:var(--muted);
+  padding:7px 14px;
+  font-size:.8rem;
+}
+.btn-ghost:hover{border-color:var(--border-hi);color:var(--text);background:var(--raised)}
+
+/* Stocking list */
+.list-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.list-header strong{font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:8px}
+.list-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:var(--raised);
+  border:1px solid var(--border-lo);
+  border-radius:12px;
+  padding:12px 14px;
+  min-width:0;
+  gap:12px;
+}
+.item-info{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+/* Icon contrast lowered when paired with text — AnthonyHobday */
+.item-icon{font-size:1.4rem;opacity:.75;flex-shrink:0}
+.item-name{font-weight:600;font-size:.9rem;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-sub{font-size:.75rem;color:var(--muted);margin-top:1px}
+.item-badge{
+  background:var(--deep);
+  border:1px solid var(--border-lo);
+  border-radius:8px;
+  padding:4px 10px;
+  font-size:.78rem;
+  font-weight:600;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  color:var(--muted);
+}
+/* Action-driven remove: moves up + fades, not just fade */
+.rm-btn{
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:8px;
+  color:var(--muted);
+  cursor:pointer;
+  font-size:.85rem;
+  padding:5px 8px;
+  flex-shrink:0;
+  touch-action:manipulation;
+  transition:color .18s,background .18s,border-color .18s;
+}
+.rm-btn:hover{color:var(--red);background:hsl(4 80% 58%/.08);border-color:hsl(4 80% 58%/.25)}
+.rm-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+
+.empty-state{
+  text-align:center;
+  padding:28px 16px;
+  color:var(--muted);
+  font-size:.88rem;
+  border:1px dashed var(--border-lo);
+  border-radius:12px;
+}
+.empty-icon{font-size:2rem;display:block;margin-bottom:8px;opacity:.4}
+</style>
+<style>
+/* Capacity section */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.stat{
+  background:var(--raised);
+  border:1px solid var(--border-lo);
+  border-radius:12px;
+  padding:14px 12px;
+  text-align:center;
+}
+.stat-num{
+  font-family:"DM Serif Display",serif;
+  font-size:1.5rem;
+  font-weight:400;
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+  margin-bottom:4px;
+}
+.stat-lbl{font-size:.68rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* Water tank bar — not a generic progress bar */
+.tank-visual{
+  margin-bottom:18px;
+  border-radius:14px;
+  border:2px solid var(--border-hi);
+  overflow:hidden;
+  position:relative;
+  height:44px;
+  background:var(--deep);
+  /* Nested corner: 14-2=12 inner */
+  box-shadow:
+    inset 0 1px 4px hsl(var(--shadow-color)/.6),
+    0 1px 0 hsl(200 60% 80%/.06);
+}
+.tank-fill{
+  position:absolute;
+  bottom:0;left:0;
+  height:100%;
+  /* Animated gradient that shifts like real water */
+  background:linear-gradient(90deg,
+    hsl(175 70% 30%) 0%,
+    hsl(180 60% 40%) 50%,
+    hsl(175 70% 30%) 100%);
+  background-size:200% 100%;
+  border-radius:0;
+  transition:width .7s cubic-bezier(.4,0,.2,1);
+}
+.tank-fill.warn{
+  background:linear-gradient(90deg,hsl(38 80% 35%) 0%,hsl(42 90% 48%) 50%,hsl(38 80% 35%) 100%);
+  background-size:200% 100%;
+}
+.tank-fill.over{
+  background:linear-gradient(90deg,hsl(4 70% 35%) 0%,hsl(4 80% 52%) 50%,hsl(4 70% 35%) 100%);
+  background-size:200% 100%;
+}
+/* Subtle wave shimmer on fill */
+@keyframes shimmer{to{background-position:200% 0}}
+.tank-fill{animation:shimmer 3s linear infinite}
+.tank-fill.over{animation:shimmer 1.5s linear infinite}
+
+/* Bubble overlay on tank */
+.tank-visual::after{
+  content:"";
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,hsl(200 60% 80%/.04) 0%,transparent 60%);
+  pointer-events:none;
+}
+.tank-label{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:.8rem;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.02em;
+  pointer-events:none;
+  /* Mix-blend to stay readable over fill */
+  mix-blend-mode:difference;
+  color:white;
+}
+
+/* Summary message */
+.summary{
+  border-radius:12px;
+  padding:14px 18px;
+  font-size:.92rem;
+  font-weight:500;
+  line-height:1.5;
+  border:1px solid var(--border-lo);
+  background:var(--raised);
+  color:var(--muted);
+  text-align:center;
+  transition:background .3s,border-color .3s,color .3s;
+}
+.summary.safe{
+  background:hsl(175 50% 14%);
+  border-color:hsl(175 50% 28%);
+  color:hsl(175 70% 80%);
+}
+.summary.warn{
+  background:hsl(38 60% 12%);
+  border-color:hsl(38 70% 35%);
+  color:hsl(38 90% 78%);
+}
+.summary.over{
+  background:hsl(4 50% 12%);
+  border-color:hsl(4 60% 35%);
+  color:hsl(4 80% 78%);
+}
+
+/* Floating bubbles — pure CSS atmosphere */
+.bubbles{
+  position:fixed;
+  bottom:0;left:0;right:0;
+  height:100vh;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:0;
+}
+.bubble{
+  position:absolute;
+  bottom:-60px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,hsl(175 60% 70%/.15),hsl(175 60% 50%/.04));
+  border:1px solid hsl(175 60% 70%/.12);
+  animation:floatUp linear infinite;
+}
+@keyframes floatUp{
+  0%{transform:translateY(0) scale(1);opacity:0}
+  5%{opacity:1}
+  90%{opacity:.6}
+  100%{transform:translateY(-105vh) scale(.7);opacity:0}
+}
+
+/* Responsive */
+@media(max-width:480px){
+  .stats{grid-template-columns:1fr 1fr;gap:8px}
+  .stats .stat:last-child{grid-column:span 2}
+  .fish-grid{grid-template-columns:repeat(3,1fr)}
+  .container{padding:24px 16px 48px}
+}
+
+/* Reduced motion — kill all animations and keep static */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  body::before{display:none}
+}
 </style>
 </head>
 <body>
+
+<!-- Floating bubble atmosphere -->
+<div class="bubbles" aria-hidden="true">
+  <div class="bubble" style="width:8px;height:8px;left:12%;animation-duration:9s;animation-delay:0s"></div>
+  <div class="bubble" style="width:5px;height:5px;left:25%;animation-duration:12s;animation-delay:2s"></div>
+  <div class="bubble" style="width:12px;height:12px;left:40%;animation-duration:15s;animation-delay:1s"></div>
+  <div class="bubble" style="width:6px;height:6px;left:55%;animation-duration:10s;animation-delay:4s"></div>
+  <div class="bubble" style="width:9px;height:9px;left:70%;animation-duration:13s;animation-delay:0.5s"></div>
+  <div class="bubble" style="width:4px;height:4px;left:82%;animation-duration:8s;animation-delay:3s"></div>
+  <div class="bubble" style="width:7px;height:7px;left:90%;animation-duration:11s;animation-delay:6s"></div>
+</div>
+
 <div id="root"></div>
 <script type="text/babel">
 const { useState, useMemo } = React;
 const { motion, AnimatePresence } = window.Motion;
+
 const FISH = [
   { id:"goldfish", name:"Goldfish", gal:10, icon:"🐠" },
   { id:"guppy", name:"Guppy", gal:1, icon:"🐟" },
@@ -77,18 +467,20 @@ const FISH = [
   { id:"platy", name:"Platy", gal:2, icon:"🌈" },
   { id:"molly", name:"Molly", gal:3, icon:"🫧" },
 ];
+
 function App(){
   const [tank,setTank]=useState("");
   const [selected,setSelected]=useState(FISH[0].id);
   const [qty,setQty]=useState(1);
   const [items,setItems]=useState([]);
+
   const tankNum=Math.max(0,parseFloat(tank)||0);
   const totalUsed=useMemo(()=>items.reduce((s,it)=>s+it.gal*it.qty,0),[items]);
   const pct=tankNum?Math.min(100,Math.round((totalUsed/tankNum)*100)):0;
   const over=totalUsed>tankNum&&tankNum>0;
   const near=!over&&pct>80&&tankNum>0;
   const safe=!over&&!near&&tankNum>0&&items.length>0;
-  const barColor=over?"var(--red)":near?"var(--yellow)":"var(--green)";
+
   function addFish(){
     const f=FISH.find(x=>x.id===selected);
     if(!f||qty<1||!tankNum)return;
@@ -96,77 +488,162 @@ function App(){
     setQty(1);
   }
   function remove(uid){setItems(prev=>prev.filter(it=>it.uid!==uid));}
+
   function summary(){
-    if(!tankNum)return "Enter your tank size to begin…";
-    if(items.length===0)return `Your ${tankNum}-gallon tank is ready. Add some fish!`;
-    if(over)return `⚠️ Overstocked by ${totalUsed-tankNum} gallons!`;
-    if(near)return `⚡ Near limit — only ${(tankNum-totalUsed).toFixed(1)} gallons left.`;
+    if(!tankNum)return "Enter your tank size above to get started.";
+    if(items.length===0)return `A ${tankNum}-gal tank is ready. Add your first fish.`;
+    if(over)return `Overstocked by ${totalUsed-tankNum} gal — remove some fish.`;
+    if(near)return `Nearly full — ${(tankNum-totalUsed).toFixed(1)} gal remaining.`;
     const left=tankNum-totalUsed;
     const fits=FISH.map(f=>({...f,max:Math.floor(left/f.gal)})).filter(f=>f.max>0).sort((a,b)=>b.max-a.max);
-    if(fits.length)return `Your ${tankNum}-gallon tank can fit ${fits[0].max} more ${fits[0].name}${fits[0].max>1?"s":""}.`;
-    return `Your ${tankNum}-gallon tank is comfortably stocked.`;
+    if(fits.length)return `Room for ${fits[0].max} more ${fits[0].name}${fits[0].max>1?"s":""}. Looking good!`;
+    return `Your ${tankNum}-gal tank is comfortably stocked.`;
   }
+
   const sc=over?"over":near?"warn":safe?"safe":"";
+  const barClass=over?"tank-fill over":near?"tank-fill warn":"tank-fill";
+  const tealStr="hsl(175,70%,44%)";
+  const remainColor=over?"hsl(4,80%,65%)":near?"hsl(38,90%,65%)":"hsl(175,70%,60%)";
   return (
     <div className="container">
-      <motion.h1 initial={{opacity:0,y:-12}} animate={{opacity:1,y:0}} transition={{duration:.5}}>🐠 Fish Tank Stocking Calculator</motion.h1>
-      <motion.p className="subtitle" initial={{opacity:0}} animate={{opacity:1}} transition={{delay:.15,duration:.5}}>Plan a healthy home for your aquarium friends.</motion.p>
-      <motion.div className="card" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:.2,duration:.5}}>
-        <label htmlFor="tank">Tank Size (gallons)</label>
+      {/* Header */}
+      <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:.6,ease:[.22,1,.36,1]}}>
+        <p className="site-eyebrow">Aquarium Tool</p>
+        <h1>Tank Stocking<br/>Calculator</h1>
+        <p className="subtitle">Find the right balance of fish for a healthy, thriving tank.</p>
+      </motion.div>
+
+      {/* Tank Size */}
+      <motion.div className="card" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:.1,duration:.55,ease:[.22,1,.36,1]}}>
+        <p className="card-title">1. Tank size</p>
+        <label htmlFor="tank">Volume in gallons</label>
         <input id="tank" type="number" min="0" step="0.5" placeholder="e.g. 20" value={tank} onChange={e=>setTank(e.target.value)} autoComplete="off" />
       </motion.div>
-      <motion.div className="card" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:.3,duration:.5}}>
-        <label>Pick a Fish</label>
+
+      {/* Fish Picker */}
+      <motion.div className="card" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:.18,duration:.55,ease:[.22,1,.36,1]}}>
+        <p className="card-title">2. Choose a fish</p>
         <div className="fish-grid" role="listbox" aria-label="Fish presets">
-          {FISH.map(f=>{const active=selected===f.id;return(
-            <button key={f.id} className={"fish-btn"+(active?" active":"")} onClick={()=>setSelected(f.id)} aria-pressed={active}>
-              <span className="icon" aria-hidden="true">{f.icon}</span>
-              <div>{f.name}</div>
-              <div style={{fontSize:".75rem",color:"var(--muted)",marginTop:2}}>{f.gal} gal</div>
-            </button>
-          );})}
+          {FISH.map((f,i)=>{
+            const active=selected===f.id;
+            return(
+              <motion.button
+                key={f.id}
+                className={"fish-btn"+(active?" active":"")}
+                onClick={()=>setSelected(f.id)}
+                aria-pressed={active}
+                initial={{opacity:0,scale:.9}}
+                animate={{opacity:1,scale:1}}
+                transition={{delay:.22+i*.04,duration:.4,ease:[.22,1,.36,1]}}
+              >
+                <span className="fi" aria-hidden="true">{f.icon}</span>
+                <span className="fish-name">{f.name}</span>
+                <span className="fish-gal">{f.gal} gal each</span>
+              </motion.button>
+            );
+          })}
         </div>
-        <div className="row" style={{marginTop:14}}>
-          <div><label htmlFor="qty">Quantity</label><input id="qty" type="number" min="1" step="1" value={qty} onChange={e=>setQty(e.target.value)} /></div>
-          <button className="btn" onClick={addFish} disabled={!tankNum||qty<1}>Add Fish</button>
+        <div className="add-row">
+          <div>
+            <label htmlFor="qty">How many?</label>
+            <input id="qty" type="number" min="1" step="1" value={qty} onChange={e=>setQty(e.target.value)} />
+          </div>
+          <button className="btn" onClick={addFish} disabled={!tankNum||qty<1} aria-label={`Add ${qty} ${FISH.find(f=>f.id===selected)?.name||"fish"} to list`}>
+            + Add Fish
+          </button>
         </div>
       </motion.div>
-      <motion.div className="card" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:.4,duration:.5}}>
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-          <strong>Stocking List</strong>
-          {items.length>0&&<button className="btn btn-outline" style={{padding:"6px 12px",fontSize:".8rem"}} onClick={()=>setItems([])}>Clear All</button>}
+
+      {/* Stocking List */}
+      <motion.div className="card" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:.26,duration:.55,ease:[.22,1,.36,1]}}>
+        <div className="list-header">
+          <strong>3. Your fish list</strong>
+          {items.length>0&&<button className="btn btn-ghost" onClick={()=>setItems([])}>Clear all</button>}
         </div>
         <div className="list" role="list" aria-label="Added fish">
           <AnimatePresence>
-            {items.length===0&&<motion.div key="empty" className="empty" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>No fish added yet.</motion.div>}
-            {items.map(it=>{const fish=FISH.find(f=>f.id===it.id);return(
-              <motion.div key={it.uid} className="list-item" layout initial={{opacity:0,x:-20}} animate={{opacity:1,x:0}} exit={{opacity:0,x:20,transition:{duration:.25}}} transition={{type:"spring",stiffness:400,damping:30}} role="listitem">
-                <div className="info">
-                  <span aria-hidden="true" style={{fontSize:"1.25rem"}}>{fish?fish.icon:"🐟"}</span>
-                  <div><div style={{fontWeight:600}}>{it.name}</div><div style={{fontSize:".8rem",color:"var(--muted)"}}>{it.qty} × {it.gal} gal = {it.qty*it.gal} gal</div></div>
-                </div>
-                <span className="badge">{it.qty*it.gal} gal</span>
-                <button className="remove-btn" onClick={()=>remove(it.uid)} aria-label={`Remove ${it.name}`}>✕</button>
+            {items.length===0&&(
+              <motion.div key="empty" className="empty-state" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0,transition:{duration:.15}}}>
+                <span className="empty-icon" aria-hidden="true">🐠</span>
+                No fish added yet.
               </motion.div>
-            );})}
+            )}
+            {items.map(it=>{
+              const fish=FISH.find(f=>f.id===it.id);
+              return(
+                <motion.div
+                  key={it.uid}
+                  className="list-item"
+                  role="listitem"
+                  layout
+                  initial={{opacity:0,x:-16,scale:.98}}
+                  animate={{opacity:1,x:0,scale:1}}
+                  exit={{opacity:0,x:24,scale:.96,transition:{duration:.22,ease:[.55,0,1,.45]}}}
+                  transition={{type:"spring",stiffness:500,damping:38}}
+                >
+                  <div className="item-info">
+                    <span className="item-icon" aria-hidden="true">{fish?fish.icon:"🐟"}</span>
+                    <div>
+                      <div className="item-name">{it.name}</div>
+                      <div className="item-sub">{it.qty} × {it.gal} gal = {it.qty*it.gal} gal</div>
+                    </div>
+                  </div>
+                  <span className="item-badge">{it.qty*it.gal} gal</span>
+                  <button className="rm-btn" onClick={()=>remove(it.uid)} aria-label={`Remove ${it.name}`} title="Remove">×</button>
+                </motion.div>
+              );
+            })}
           </AnimatePresence>
         </div>
       </motion.div>
-      <motion.div className="card" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:.5,duration:.5}}>
+      {/* Capacity */}
+      <motion.div className="card" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:.34,duration:.55,ease:[.22,1,.36,1]}}>
+        <p className="card-title">4. Capacity</p>
+
+        {/* Stats */}
         <div className="stats">
-          <div className="stat"><div className="num">{tankNum||0}</div><div className="lbl">Tank (gal)</div></div>
-          <div className="stat"><div className="num">{totalUsed}</div><div className="lbl">Used (gal)</div></div>
-          <div className="stat"><div className="num" style={{color:over?"var(--red)":near?"var(--yellow)":"var(--green)"}}>{tankNum?Math.max(0,tankNum-totalUsed).toFixed(1):0}</div><div className="lbl">Remaining (gal)</div></div>
+          <div className="stat">
+            <div className="stat-num">{tankNum||0}</div>
+            <div className="stat-lbl">Tank gal</div>
+          </div>
+          <div className="stat">
+            <div className="stat-num">{totalUsed}</div>
+            <div className="stat-lbl">Used gal</div>
+          </div>
+          <div className="stat">
+            <div className="stat-num" style={{color:remainColor}}>{tankNum?Math.max(0,tankNum-totalUsed).toFixed(1):"0"}</div>
+            <div className="stat-lbl">Free gal</div>
+          </div>
         </div>
-        <div className="bar-wrap" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label={`Capacity ${pct}%`}>
-          <motion.div style={{height:"100%",borderRadius:999,background:barColor}} initial={{width:0}} animate={{width:pct+"%"}} transition={{duration:.7,ease:"easeOut"}} />
-          <div className="bar-text">{pct}%</div>
+
+        {/* Water tank visual */}
+        <div className="tank-visual" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label={`Tank ${pct}% full`}>
+          <motion.div
+            className={barClass}
+            style={{width:pct+"%"}}
+            initial={{width:0}}
+            animate={{width:pct+"%"}}
+            transition={{duration:.8,ease:[.4,0,.2,1]}}
+          />
+          <div className="tank-label">{pct}% full</div>
         </div>
-        <motion.div className={"summary "+sc} layout initial={{opacity:0}} animate={{opacity:1}} transition={{duration:.35}}>{summary()}</motion.div>
+
+        {/* Summary */}
+        <motion.div
+          className={"summary "+sc}
+          layout
+          transition={{duration:.3}}
+          aria-live="polite"
+        >
+          {over&&<span aria-hidden="true">⚠️ </span>}
+          {safe&&<span aria-hidden="true">✓ </span>}
+          {summary()}
+        </motion.div>
       </motion.div>
     </div>
   );
 }
+
 const root=ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);
 </script>
